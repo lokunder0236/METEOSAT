@@ -1,0 +1,15 @@
+# Sistema
+.DS_Store
+recursos/.DS_Store
+recursos/~$*
+
+# Fitxers de disseny (massa pesats per GitHub)
+*.skp
+*.dwg
+*.pdf
+
+# Document Word original (les imatges ja estan extretes)
+recursos/imatges web.docx
+
+# Memòria interna de Claude Code
+.claude/

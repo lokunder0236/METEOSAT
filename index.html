@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>El Pati d'Hivern — Meteosat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,700;1,400;1,500&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       oklch(97% 0.008 78);
+      --surface:  oklch(93% 0.014 75);
+      --surface2: oklch(89% 0.018 72);
+      --green:    oklch(50% 0.075 145);
+      --green-lt: oklch(91% 0.04  145);
+      --terra:    oklch(62% 0.115 48);
+      --terra-lt: oklch(93% 0.04  52);
+      --ink:      oklch(22% 0.01  55);
+      --ink-mid:  oklch(45% 0.015 60);
+      --ink-soft: oklch(65% 0.015 65);
+      --rule:     oklch(85% 0.012 70);
+
+      --f-serif: 'Playfair Display', Georgia, serif;
+      --f-sans:  'DM Sans', system-ui, sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--f-sans);
+      font-weight: 300;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.25rem 3rem;
+      background: transparent;
+      transition: background 0.4s, backdrop-filter 0.4s;
+    }
+    nav.scrolled {
+      background: oklch(97% 0.008 78 / 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--rule);
+    }
+    .nav-brand {
+      font-family: var(--f-serif);
+      font-size: 1.15rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--bg);
+      text-decoration: none;
+      transition: color 0.3s;
+    }
+    nav.scrolled .nav-brand { color: var(--ink); }
+    .nav-links {
+      display: flex; gap: 2rem;
+      list-style: none;
+    }
+    .nav-links a {
+      font-size: 0.8rem;
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: oklch(97% 0.008 78 / 0.85);
+      text-decoration: none;
+      transition: color 0.25s;
+    }
+    nav.scrolled .nav-links a { color: var(--ink-mid); }
+    .nav-links a:hover { color: var(--terra); }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative;
+      height: 100vh;
+      min-height: 640px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 0 3rem 5rem;
+      overflow: hidden;
+    }
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      background-image: url('recursos/METEOSAT POSTER.png');
+      background-size: cover;
+      background-position: center 30%;
+      transform: scale(1.04);
+      transition: transform 8s ease-out;
+    }
+    .hero-bg.loaded { transform: scale(1); }
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to top,
+        oklch(15% 0.01 55 / 0.82) 0%,
+        oklch(15% 0.01 55 / 0.3)  50%,
+        oklch(15% 0.01 55 / 0.1)  100%
+      );
+    }
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      max-width: 720px;
+    }
+    .hero-eyebrow {
+      font-size: 0.72rem;
+      font-weight: 400;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: oklch(85% 0.045 75);
+      margin-bottom: 1.25rem;
+    }
+    .hero-title {
+      font-family: var(--f-serif);
+      font-size: clamp(3rem, 7vw, 6rem);
+      font-weight: 400;
+      line-height: 1.05;
+      color: oklch(97% 0.006 75);
+      margin-bottom: 0.5rem;
+    }
+    .hero-title em {
+      font-style: italic;
+      color: oklch(82% 0.07 72);
+    }
+    .hero-subtitle {
+      font-family: var(--f-serif);
+      font-size: clamp(1rem, 2.2vw, 1.35rem);
+      font-weight: 400;
+      font-style: italic;
+      color: oklch(80% 0.03 75);
+      margin-bottom: 2.5rem;
+    }
+    .hero-meta {
+      display: flex;
+      gap: 3rem;
+      flex-wrap: wrap;
+    }
+    .hero-meta-item {
+      display: flex; flex-direction: column; gap: 0.2rem;
+    }
+    .hero-meta-item .label {
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: oklch(65% 0.025 70);
+    }
+    .hero-meta-item .value {
+      font-size: 0.9rem;
+      font-weight: 400;
+      color: oklch(90% 0.01 72);
+    }
+    .hero-scroll {
+      position: absolute;
+      bottom: 2.5rem;
+      right: 3rem;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      color: oklch(70% 0.02 70);
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .scroll-line {
+      width: 1px;
+      height: 40px;
+      background: oklch(70% 0.02 70);
+      animation: scrollPulse 2s ease-in-out infinite;
+    }
+    @keyframes scrollPulse {
+      0%, 100% { opacity: 0.4; transform: scaleY(1); }
+      50% { opacity: 1; transform: scaleY(1.3); }
+    }
+
+    /* ── SECTIONS ── */
+    section { padding: 7rem 3rem; }
+    .section-inner { max-width: 1100px; margin: 0 auto; }
+    .section-tag {
+      font-size: 0.65rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--terra);
+      margin-bottom: 1.5rem;
+      display: flex; align-items: center; gap: 0.75rem;
+    }
+    .section-tag::after {
+      content: '';
+      display: block;
+      height: 1px;
+      width: 40px;
+      background: var(--terra);
+      opacity: 0.5;
+    }
+
+    /* ── INTRO ── */
+    .intro-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5rem;
+      align-items: start;
+    }
+    .intro-left h2 {
+      font-family: var(--f-serif);
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 400;
+      line-height: 1.2;
+      margin-bottom: 2rem;
+    }
+    .intro-left h2 em { font-style: italic; color: var(--terra); }
+    .intro-left p {
+      font-size: 1.05rem;
+      line-height: 1.75;
+      color: var(--ink-mid);
+      max-width: 52ch;
+    }
+    .intro-left p + p { margin-top: 1.25rem; }
+    .intro-right {
+      padding-top: 3rem;
+    }
+    .intro-stat {
+      padding: 2rem 0;
+      border-top: 1px solid var(--rule);
+    }
+    .intro-stat:last-child { border-bottom: 1px solid var(--rule); }
+    .intro-stat .num {
+      font-family: var(--f-serif);
+      font-size: 3rem;
+      font-weight: 400;
+      color: var(--terra);
+      line-height: 1;
+      margin-bottom: 0.4rem;
+    }
+    .intro-stat .desc {
+      font-size: 0.9rem;
+      color: var(--ink-mid);
+      line-height: 1.5;
+    }
+
+    /* ── CONCEPTES ── */
+    .conceptes { background: var(--ink); }
+    .conceptes .section-tag { color: oklch(75% 0.06 72); }
+    .conceptes .section-tag::after { background: oklch(75% 0.06 72); }
+    .conceptes h2 {
+      font-family: var(--f-serif);
+      font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+      font-weight: 400;
+      color: oklch(93% 0.008 72);
+      margin-bottom: 4rem;
+      max-width: 36ch;
+    }
+    .conceptes h2 em { font-style: italic; color: oklch(82% 0.07 72); }
+    .conceptes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+    }
+    .concept-item {
+      padding: 3rem 2.5rem;
+      border-top: 1px solid oklch(35% 0.01 55);
+      transition: background 0.3s;
+    }
+    .concept-item:not(:last-child) {
+      border-right: 1px solid oklch(35% 0.01 55);
+    }
+    .concept-item:hover { background: oklch(25% 0.01 55); }
+    .concept-num {
+      font-size: 0.65rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: oklch(55% 0.02 60);
+      margin-bottom: 1.5rem;
+    }
+    .concept-icon {
+      font-size: 2rem;
+      margin-bottom: 1.25rem;
+      line-height: 1;
+    }
+    .concept-item h3 {
+      font-family: var(--f-serif);
+      font-size: 1.4rem;
+      font-weight: 400;
+      color: oklch(90% 0.008 72);
+      margin-bottom: 1rem;
+      line-height: 1.25;
+    }
+    .concept-item p {
+      font-size: 0.9rem;
+      line-height: 1.7;
+      color: oklch(60% 0.015 60);
+    }
+
+    /* ── ZONES ── */
+    .zones-header {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem;
+      margin-bottom: 5rem;
+      align-items: end;
+    }
+    .zones-header h2 {
+      font-family: var(--f-serif);
+      font-size: clamp(2rem, 3.5vw, 2.75rem);
+      font-weight: 400;
+      line-height: 1.2;
+    }
+    .zones-header h2 em { font-style: italic; color: var(--green); }
+    .zones-header p {
+      font-size: 1rem;
+      line-height: 1.7;
+      color: var(--ink-mid);
+    }
+    .zones-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5rem;
+    }
+    .zone-card {
+      background: var(--surface);
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .zone-img-wrap {
+      height: 260px;
+      overflow: hidden;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .zone-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .zone-card:hover .zone-img-wrap img { transform: scale(1.04); }
+    .zone-img-badge {
+      position: absolute;
+      top: 1rem;
+      left: 1rem;
+      font-size: 0.6rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      background: oklch(22% 0.01 55 / 0.65);
+      color: oklch(92% 0.006 72);
+      padding: 0.3rem 0.7rem;
+      border-radius: 100px;
+      backdrop-filter: blur(6px);
+    }
+    .zone-body {
+      padding: 2.25rem 2.5rem 2.5rem;
+      display: flex;
+      flex-direction: column;
+      flex-grow: 1;
+    }
+    .zone-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      margin-bottom: 1.25rem;
+    }
+    .zone-card h3 {
+      font-family: var(--f-serif);
+      font-size: 1.5rem;
+      font-weight: 400;
+      margin-bottom: 0.35rem;
+      line-height: 1.2;
+    }
+    .zone-subtitle {
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      margin-bottom: 1.25rem;
+    }
+    .zone-card p {
+      font-size: 0.92rem;
+      line-height: 1.7;
+      color: var(--ink-mid);
+    }
+    .zone-card ul {
+      list-style: none;
+      margin-top: 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .zone-card ul li {
+      font-size: 0.72rem;
+      padding: 0.22rem 0.7rem;
+      border-radius: 100px;
+      background: var(--bg);
+      color: var(--ink-mid);
+      font-weight: 400;
+    }
+
+    /* ── MATERIALS ── */
+    .materials { background: var(--surface); overflow: hidden; }
+    .materials h2 {
+      font-family: var(--f-serif);
+      font-size: clamp(2rem, 3.5vw, 2.75rem);
+      font-weight: 400;
+      margin-bottom: 0.75rem;
+      line-height: 1.2;
+    }
+    .materials h2 em { font-style: italic; color: var(--terra); }
+    .materials-intro {
+      font-size: 1rem;
+      color: var(--ink-mid);
+      margin-bottom: 3.5rem;
+      max-width: 55ch;
+    }
+    .materials-scroll {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 1.5rem;
+    }
+    .material-swatch {
+      cursor: default;
+    }
+    .swatch-color {
+      height: 160px;
+      border-radius: 4px;
+      margin-bottom: 1rem;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .material-swatch:hover .swatch-color { transform: scaleY(1.06); transform-origin: bottom; }
+    .swatch-name {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--ink);
+      margin-bottom: 0.2rem;
+    }
+    .swatch-detail {
+      font-size: 0.72rem;
+      color: var(--ink-soft);
+    }
+    /* Swatch colors */
+    .sw-roure    { background: oklch(72% 0.06 60);  }
+    .sw-fusta    { background: oklch(65% 0.07 55);  }
+    .sw-pedra    { background: oklch(78% 0.03 68);  }
+    .sw-travert  { background: oklch(90% 0.015 78); border: 1px solid var(--rule); }
+    .sw-boucle   { background: oklch(88% 0.018 75); border: 1px solid var(--rule); }
+    .sw-veg      { background: oklch(52% 0.1 140);  }
+
+    /* ── CATÀLEG ── */
+    .cataleg h2 {
+      font-family: var(--f-serif);
+      font-size: clamp(2rem, 3.5vw, 2.75rem);
+      font-weight: 400;
+      margin-bottom: 0.75rem;
+      line-height: 1.2;
+    }
+    .cataleg h2 em { font-style: italic; color: var(--green); }
+    .cataleg-intro {
+      font-size: 1rem;
+      color: var(--ink-mid);
+      margin-bottom: 3.5rem;
+      max-width: 55ch;
+    }
+    .cataleg-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2rem;
+    }
+    .cataleg-item {
+      padding: 2rem;
+      background: var(--surface);
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .cataleg-cat {
+      font-size: 0.65rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+    .cataleg-name {
+      font-family: var(--f-serif);
+      font-size: 1.1rem;
+      font-weight: 400;
+      line-height: 1.3;
+      color: var(--ink);
+    }
+    .cataleg-desc {
+      font-size: 0.85rem;
+      line-height: 1.6;
+      color: var(--ink-mid);
+      flex-grow: 1;
+    }
+    .cataleg-price {
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--terra);
+      padding-top: 0.5rem;
+      border-top: 1px solid var(--rule);
+    }
+    .cataleg-price span {
+      font-size: 0.72rem;
+      font-weight: 300;
+      color: var(--ink-soft);
+    }
+
+    /* ── PRESSUPOST ── */
+    .pressupost { background: var(--surface); }
+    .pressupost h2 {
+      font-family: var(--f-serif);
+      font-size: clamp(2rem, 3.5vw, 2.75rem);
+      font-weight: 400;
+      margin-bottom: 0.75rem;
+      line-height: 1.2;
+    }
+    .pressupost h2 em { font-style: italic; color: var(--terra); }
+    .pressupost-intro {
+      font-size: 1rem;
+      color: var(--ink-mid);
+      margin-bottom: 4rem;
+      max-width: 55ch;
+    }
+    .pressupost-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 6rem;
+      align-items: center;
+    }
+    /* Donut chart */
+    .donut-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .donut-wrap svg {
+      width: 100%;
+      max-width: 300px;
+      filter: drop-shadow(0 8px 24px oklch(22% 0.01 55 / 0.12));
+    }
+    .donut-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -55%);
+      text-align: center;
+    }
+    .donut-center .total-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      display: block;
+      margin-bottom: 0.25rem;
+    }
+    .donut-center .total-val {
+      font-family: var(--f-serif);
+      font-size: 1.6rem;
+      font-weight: 400;
+      color: var(--ink);
+      line-height: 1;
+    }
+    .donut-center .total-range {
+      font-size: 0.7rem;
+      color: var(--ink-soft);
+      margin-top: 0.2rem;
+    }
+    .pressupost-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .budget-row {
+      display: grid;
+      grid-template-columns: 14px 1fr auto auto;
+      gap: 1rem;
+      align-items: center;
+      padding: 1.2rem 0;
+      border-bottom: 1px solid var(--rule);
+    }
+    .budget-row:first-child { border-top: 1px solid var(--rule); }
+    .budget-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .budget-label {
+      font-size: 0.9rem;
+      color: var(--ink);
+      font-weight: 400;
+    }
+    .budget-amount {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--ink);
+      text-align: right;
+      white-space: nowrap;
+    }
+    .budget-pct {
+      font-size: 0.78rem;
+      color: var(--ink-soft);
+      min-width: 3.5rem;
+      text-align: right;
+    }
+    .budget-bar-wrap {
+      margin-top: 2.5rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--rule);
+    }
+    .budget-total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 0.5rem;
+    }
+    .budget-total-row .label {
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+    .budget-total-row .amount {
+      font-family: var(--f-serif);
+      font-size: 1.8rem;
+      font-weight: 400;
+      color: var(--terra);
+    }
+    .budget-note {
+      font-size: 0.78rem;
+      color: var(--ink-soft);
+      font-style: italic;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--ink);
+      padding: 5rem 3rem 3rem;
+    }
+    .footer-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .footer-top {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 4rem;
+      padding-bottom: 4rem;
+      border-bottom: 1px solid oklch(30% 0.01 55);
+    }
+    .footer-brand {
+      font-family: var(--f-serif);
+      font-size: 1.6rem;
+      font-weight: 400;
+      color: oklch(90% 0.008 72);
+      margin-bottom: 1rem;
+    }
+    .footer-tagline {
+      font-size: 0.85rem;
+      line-height: 1.6;
+      color: oklch(55% 0.015 60);
+      max-width: 28ch;
+    }
+    .footer-col h4 {
+      font-size: 0.65rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: oklch(45% 0.015 58);
+      margin-bottom: 1.25rem;
+    }
+    .footer-col p, .footer-col a {
+      font-size: 0.88rem;
+      line-height: 1.8;
+      color: oklch(62% 0.015 60);
+      display: block;
+      text-decoration: none;
+    }
+    .footer-col a:hover { color: oklch(82% 0.07 72); }
+    .footer-bottom {
+      padding-top: 2.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .footer-bottom p {
+      font-size: 0.75rem;
+      color: oklch(38% 0.012 55);
+    }
+    .footer-equip {
+      font-size: 0.75rem;
+      color: oklch(38% 0.012 55);
+      font-style: italic;
+    }
+
+    /* ── FADE-IN ANIMATION ── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: none;
+    }
+    .reveal-delay-1 { transition-delay: 0.1s; }
+    .reveal-delay-2 { transition-delay: 0.2s; }
+    .reveal-delay-3 { transition-delay: 0.3s; }
+    .reveal-delay-4 { transition-delay: 0.4s; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      nav { padding: 1rem 1.5rem; }
+      .nav-links { display: none; }
+      section { padding: 5rem 1.5rem; }
+      .hero { padding: 0 1.5rem 4rem; }
+      .intro-grid { grid-template-columns: 1fr; gap: 3rem; }
+      .conceptes-grid { grid-template-columns: 1fr; }
+      .concept-item:not(:last-child) { border-right: none; border-bottom: 1px solid oklch(35% 0.01 55); }
+      .zones-header { grid-template-columns: 1fr; gap: 2rem; margin-bottom: 3rem; }
+      .zones-list { grid-template-columns: 1fr; }
+      .zone-img-wrap { height: 220px; }
+      .materials-scroll { grid-template-columns: repeat(3, 1fr); }
+      .cataleg-grid { grid-template-columns: 1fr; }
+      .pressupost-layout { grid-template-columns: 1fr; gap: 4rem; }
+      .footer-top { grid-template-columns: 1fr; gap: 2.5rem; }
+      .footer-bottom { flex-direction: column; gap: 0.5rem; text-align: center; }
+      .hero-meta { gap: 2rem; }
+      .hero-scroll { display: none; }
+    }
+    @media (max-width: 600px) {
+      .materials-scroll { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav id="nav">
+    <a href="#" class="nav-brand">meteosat</a>
+    <ul class="nav-links">
+      <li><a href="#intro">Introducció</a></li>
+      <li><a href="#conceptes">Conceptes</a></li>
+      <li><a href="#zones">Zones</a></li>
+      <li><a href="#materials">Materials</a></li>
+      <li><a href="#pressupost">Pressupost</a></li>
+    </ul>
+  </nav>
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="hero-bg" id="heroBg"></div>
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <p class="hero-eyebrow">Meteosat · Sant Miquel dels Sants · 2025–2026</p>
+      <h1 class="hero-title">El Pati<br><em>d'Hivern</em></h1>
+      <p class="hero-subtitle">Un espai biofílic</p>
+      <div class="hero-meta">
+        <div class="hero-meta-item">
+          <span class="label">Equip</span>
+          <span class="value">Iu Pérez, Carles Badia &amp; Eloi Espunya</span>
+        </div>
+        <div class="hero-meta-item">
+          <span class="label">Professora</span>
+          <span class="value">Laura Coll</span>
+        </div>
+        <div class="hero-meta-item">
+          <span class="label">Entrega</span>
+          <span class="value">28 / 05 / 2026</span>
+        </div>
+        <div class="hero-meta-item">
+          <span class="label">Curs</span>
+          <span class="value">4t ESO · Evip Tècnic</span>
+        </div>
+      </div>
+    </div>
+    <div class="hero-scroll">
+      <div class="scroll-line"></div>
+      <span>Descobrir</span>
+    </div>
+  </header>
+
+  <!-- INTRO -->
+  <section id="intro">
+    <div class="section-inner">
+      <p class="section-tag reveal">01 · Introducció</p>
+      <div class="intro-grid">
+        <div class="intro-left">
+          <h2 class="reveal">
+            Dues aules antiquades.<br>
+            <em>Una oportunitat</em><br>
+            de transformació.
+          </h2>
+          <p class="reveal reveal-delay-1">
+            El centre Sant Miquel dels Sants disposa de dues aules — la 215 i la 216 — que no
+            tenen cap funció fixa ni definida. Espais desaprofitats, amb una distribució poc
+            funcional i equipament obsolet que genera desmotivació entre l'alumnat.
+          </p>
+          <p class="reveal reveal-delay-2">
+            La manca d'un espai interior per descansar i socialitzar durant els mesos de fred
+            i els dies de pluja és una necessitat real. La nostra proposta converteix aquest
+            buit en un pati d'hivern biofílic: un lloc de descans, treball i connexió humana.
+          </p>
+        </div>
+        <div class="intro-right">
+          <div class="intro-stat reveal reveal-delay-1">
+            <div class="num">2</div>
+            <div class="desc">Aules unificades (215 i 216) reconvertides en un sol espai obert i biofílic</div>
+          </div>
+          <div class="intro-stat reveal reveal-delay-2">
+            <div class="num">3</div>
+            <div class="desc">Zones diferenciades per adaptar-se a les necessitats dels alumnes al llarg del dia</div>
+          </div>
+          <div class="intro-stat reveal reveal-delay-3">
+            <div class="num">100%</div>
+            <div class="desc">Dissenyat amb materials naturals, vegetació real i il·luminació ambiental càlida</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONCEPTES CLAU -->
+  <section class="conceptes" id="conceptes">
+    <div class="section-inner">
+      <p class="section-tag reveal">02 · Conceptes clau</p>
+      <h2 class="reveal">Tres principis guien<br>cada decisió de <em>disseny.</em></h2>
+      <div class="conceptes-grid">
+        <div class="concept-item reveal reveal-delay-1">
+          <div class="concept-num">01</div>
+          <div class="concept-icon">🌿</div>
+          <h3>Natura<br>i Biofília</h3>
+          <p>La vegetació real connecta les persones amb la natura, millora la qualitat de l'aire i
+             transforma l'ambient en un entorn fresc i saludable que invita al benestar.</p>
+        </div>
+        <div class="concept-item reveal reveal-delay-2">
+          <div class="concept-num">02</div>
+          <div class="concept-icon">🪵</div>
+          <h3>Materials<br>Naturals</h3>
+          <p>La fusta, la pedra i els tons neutres aporten calidesa i textura orgànica. Cada
+             superfície transmet autenticitat i una sensació tàctil que el plàstic mai pot oferir.</p>
+        </div>
+        <div class="concept-item reveal reveal-delay-3">
+          <div class="concept-num">03</div>
+          <div class="concept-icon">◎</div>
+          <h3>Espai Flexible<br>i Social</h3>
+          <p>Diferents zones que s'adapten a les necessitats dels alumnes: descansar, treballar
+             individualment, compartir i connectar amb els altres al llarg del dia.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ZONES -->
+  <section id="zones">
+    <div class="section-inner">
+      <p class="section-tag reveal">03 · Les zones de l'espai</p>
+      <div class="zones-header">
+        <h2 class="reveal">Un espai,<br><em>quatre ambients</em><br>ben definits.</h2>
+        <p class="reveal reveal-delay-1">
+          La distribució integra una zona de relaxació amb sofàs i pufs, un racó de treball
+          individual i en grup, un espai social i una banda de vegetació que actua com a
+          element purificador i visual al llarg del perímetre.
+        </p>
+      </div>
+      <div class="zones-list">
+
+        <!-- ZONA RELAX -->
+        <div class="zone-card reveal">
+          <div class="zone-img-wrap">
+            <img
+              src="recursos/imatges/image2.png"
+              alt="Zona Relax — vista general de l'espai biofílic"
+              style="object-position: center 30%;"
+            />
+            <span class="zone-img-badge">01 · Zona Relax</span>
+          </div>
+          <div class="zone-body">
+            <div class="zone-dot" style="background: oklch(62% 0.115 48);"></div>
+            <h3>Zona Relax</h3>
+            <p class="zone-subtitle">Descans i conversa</p>
+            <p>El cor de l'espai. Sofàs corbats, pufs còmodes i una taula de travertí generen
+               un ambient íntim i acollidor ideal per desconnectar entre classes.</p>
+            <ul>
+              <li>Sofà seccional 7 places</li>
+              <li>Pufs bouclé</li>
+              <li>Taula travertí</li>
+              <li>Làmpares Salt</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- ZONA TREBALL -->
+        <div class="zone-card reveal reveal-delay-1">
+          <div class="zone-img-wrap">
+            <img
+              src="recursos/imatges/image1.png"
+              alt="Zona Treball — detall de textures i materials"
+              style="object-position: 75% 25%; transform-origin: 75% 25%;"
+            />
+            <span class="zone-img-badge">02 · Zona Treball</span>
+          </div>
+          <div class="zone-body">
+            <div class="zone-dot" style="background: oklch(50% 0.075 145);"></div>
+            <h3>Zona Treball</h3>
+            <p class="zone-subtitle">Estudi individual i grupal</p>
+            <p>Escriptori mural minimalista, cadires funcionals i il·luminació adequada per
+               concentrar-se. Un espai que no renuncia a l'estètica per ser productiu.</p>
+            <ul>
+              <li>Escriptori mural</li>
+              <li>Cadires Maina</li>
+              <li>Tires Philips Hue</li>
+              <li>Prestàtgeries ziga-zaga</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- ZONA SOCIAL -->
+        <div class="zone-card reveal reveal-delay-2">
+          <div class="zone-img-wrap">
+            <img
+              src="recursos/imatges/image1.png"
+              alt="Zona Social — distribució oberta de l'espai"
+              style="object-position: 25% 25%; transform-origin: 25% 25%;"
+            />
+            <span class="zone-img-badge">03 · Zona Social</span>
+          </div>
+          <div class="zone-body">
+            <div class="zone-dot" style="background: oklch(68% 0.08 230);"></div>
+            <h3>Zona Social</h3>
+            <p class="zone-subtitle">Reunions i activitats en grup</p>
+            <p>Taules rodones nòrdiques amb cadires de borreguet. Un televisor 8K i sistema
+               de so immersiu converteixen la zona en un espai d'activitats i presentacions.</p>
+            <ul>
+              <li>Taules rodones nòrdiques</li>
+              <li>Televisor 8K</li>
+              <li>HomePod i Apple TV</li>
+              <li>Sistema de so Steinway</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- VEGETACIÓ -->
+        <div class="zone-card reveal reveal-delay-3">
+          <div class="zone-img-wrap">
+            <img
+              src="recursos/imatges/image1.png"
+              alt="Vegetació — ambient nocturn i il·luminació càlida"
+              style="object-position: 75% 75%; transform-origin: 75% 75%;"
+            />
+            <span class="zone-img-badge">04 · Vegetació</span>
+          </div>
+          <div class="zone-body">
+            <div class="zone-dot" style="background: oklch(55% 0.09 155);"></div>
+            <h3>Vegetació</h3>
+            <p class="zone-subtitle">Natural i purificadora</p>
+            <p>Ocells del Paradís, Palmeres Areca, Snake Plants i Dracaenes distribuïdes
+               estratègicament per purificar l'aire, crear privacitat visual i aportar vida.</p>
+            <ul>
+              <li>Palmera Areca ×2</li>
+              <li>Ocell del Paradís ×3</li>
+              <li>Snake Plant ×5</li>
+              <li>Bambú artificial ×4</li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- MATERIALS -->
+  <section class="materials" id="materials">
+    <div class="section-inner">
+      <p class="section-tag reveal">04 · Paleta de materials</p>
+      <h2 class="reveal">Textures que<br>expliquen una <em>atmosfera.</em></h2>
+      <p class="materials-intro reveal reveal-delay-1">
+        Cada material ha estat seleccionat per la seva qualitat tàctil, calidesa visual
+        i coherència amb el concepte biofílic. La fusta i la pedra natural dominen; el
+        bouclé i el travertí aporten suavitat i sofisticació.
+      </p>
+      <div class="materials-scroll">
+        <div class="material-swatch reveal reveal-delay-1">
+          <div class="swatch-color sw-roure"></div>
+          <div class="swatch-name">Parquet Roure</div>
+          <div class="swatch-detail">83,95 €/m² · 116,84 m²</div>
+        </div>
+        <div class="material-swatch reveal reveal-delay-2">
+          <div class="swatch-color sw-fusta"></div>
+          <div class="swatch-name">Revestiment Fusta</div>
+          <div class="swatch-detail">81,52 €/m² · Slat Panel PVC</div>
+        </div>
+        <div class="material-swatch reveal reveal-delay-3">
+          <div class="swatch-color sw-pedra"></div>
+          <div class="swatch-name">Pedra Natural</div>
+          <div class="swatch-detail">81,52 €/m² · Rocky Mountain</div>
+        </div>
+        <div class="material-swatch reveal reveal-delay-4">
+          <div class="swatch-color sw-travert"></div>
+          <div class="swatch-name">Travertí / Marbre</div>
+          <div class="swatch-detail">43,47 €/m² · 120 m²</div>
+        </div>
+        <div class="material-swatch reveal reveal-delay-1">
+          <div class="swatch-color sw-boucle"></div>
+          <div class="swatch-name">Teixit Bouclé</div>
+          <div class="swatch-detail">Tapisseria · Crema suau</div>
+        </div>
+        <div class="material-swatch reveal reveal-delay-2">
+          <div class="swatch-color sw-veg"></div>
+          <div class="swatch-name">Vegetació Tropical</div>
+          <div class="swatch-detail">Real i artificial · 5+ espècies</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CATÀLEG -->
+  <section class="cataleg" id="cataleg">
+    <div class="section-inner">
+      <p class="section-tag reveal">05 · Catàleg d'elements</p>
+      <h2 class="reveal">Peces seleccionades<br>amb <em>criteri i detall.</em></h2>
+      <p class="cataleg-intro reveal reveal-delay-1">
+        Cada peça combina disseny, funcionalitat i coherència estètica.
+        La proposta integra productes d'IKEA, Habitario, Philips, Apple i marques de disseny nòrdic.
+      </p>
+      <div class="cataleg-grid">
+        <div class="cataleg-item reveal reveal-delay-1">
+          <span class="cataleg-cat">Seient principal</span>
+          <div class="cataleg-name">Sofà Seccional Corbat 7 Places</div>
+          <div class="cataleg-desc">Disseny elegant amb otomana multiús i coixins a joc. Materials de primera qualitat que combinen comoditat i sofisticació.</div>
+          <div class="cataleg-price">2.799,99 € <span>× 1 unitat</span></div>
+        </div>
+        <div class="cataleg-item reveal reveal-delay-2">
+          <span class="cataleg-cat">Il·luminació principal</span>
+          <div class="cataleg-name">Làmpara Salt</div>
+          <div class="cataleg-desc">La millor llum mòbil: escultural, versàtil i portàtil. Escampa una sensació de benestar a qualsevol racó de la sala.</div>
+          <div class="cataleg-price">507,00 € <span>× 15 unitats</span></div>
+        </div>
+        <div class="cataleg-item reveal reveal-delay-3">
+          <span class="cataleg-cat">Taula de centre</span>
+          <div class="cataleg-name">Travertí amb Base Ondulada</div>
+          <div class="cataleg-desc">Pedra natural travertí amb base escultural ondulada. Disseny modern que fusiona art i funcionalitat en un sol objecte.</div>
+          <div class="cataleg-price">2.335,65 € <span>× 1 unitat</span></div>
+        </div>
+        <div class="cataleg-item reveal reveal-delay-1">
+          <span class="cataleg-cat">Il·luminació ambiental</span>
+          <div class="cataleg-name">Tires Philips Hue Solo</div>
+          <div class="cataleg-desc">Instal·lació en zones de difícil accés: sostres, cornises i pisos. Creen experiències lumíniques personalitzables i càlides.</div>
+          <div class="cataleg-price">59,49 € <span>× 10 unitats</span></div>
+        </div>
+        <div class="cataleg-item reveal reveal-delay-2">
+          <span class="cataleg-cat">Tecnologia</span>
+          <div class="cataleg-name">Televisor 8K Mini LED + Apple TV 4K</div>
+          <div class="cataleg-desc">Quantum Matrix per a contrast extrem, Quantum HDR 2000 i processador IA. Integrat amb Apple TV 4K per a una experiència completa.</div>
+          <div class="cataleg-price">6.673,39 € <span>conjunt</span></div>
+        </div>
+        <div class="cataleg-item reveal reveal-delay-3">
+          <span class="cataleg-cat">Catifa</span>
+          <div class="cataleg-name">Oasis Neutral</div>
+          <div class="cataleg-desc">Inspirada en jardins zen. Ratlles suaus ondulades en tons beix i crema. Resistent a l'aigua, a les taques i rentable a màquina.</div>
+          <div class="cataleg-price">~929,00 $ <span>× 1 unitat</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRESSUPOST -->
+  <section class="pressupost" id="pressupost">
+    <div class="section-inner">
+      <p class="section-tag reveal">06 · Pressupost econòmic</p>
+      <h2 class="reveal">Una inversió<br>en <em>benestar educatiu.</em></h2>
+      <p class="pressupost-intro reveal reveal-delay-1">
+        El pressupost total inclou obra civil, tecnologia, revestiments, mobiliari i vegetació.
+        La partida tecnològica concentra el gruix de la inversió gràcies al sistema de so d'alt rendiment.
+      </p>
+      <div class="pressupost-layout">
+        <!-- Donut SVG -->
+        <div class="donut-wrap reveal">
+          <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+            <!-- Segments: Tecnologia 66.8%, Obra Civil 16%, Mobiliari 9.9%, Revestiments 6.5%, Vegetació 1.7% -->
+            <!-- Using stroke-dasharray on a circle r=70, circumference = 2*pi*70 ≈ 439.82 -->
+            <!-- Colors and offsets calculated from percentages -->
+            <!-- Tecnologia: 66.8% = 293.79 -->
+            <!-- Obra Civil: 16% = 70.37 -->
+            <!-- Mobiliari: 9.9% = 43.54 -->
+            <!-- Revestiments: 6.5% = 28.59 -->
+            <!-- Vegetació: 1.7% = 7.48 -->
+            <!-- Gaps: 3 each × 5 = 15 total, distribute evenly -->
+            <circle cx="100" cy="100" r="70" fill="none" stroke="oklch(87% 0.015 72)" stroke-width="26"/>
+
+            <!-- Tecnologia (66.8%) — amber -->
+            <circle cx="100" cy="100" r="70" fill="none"
+              stroke="oklch(62% 0.115 48)"
+              stroke-width="26"
+              stroke-dasharray="293.79 439.82"
+              stroke-dashoffset="0"
+              stroke-linecap="butt"
+              transform="rotate(-90 100 100)"/>
+
+            <!-- Obra Civil (16%) — sage -->
+            <circle cx="100" cy="100" r="70" fill="none"
+              stroke="oklch(50% 0.075 145)"
+              stroke-width="26"
+              stroke-dasharray="70.37 439.82"
+              stroke-dashoffset="-295.79"
+              stroke-linecap="butt"
+              transform="rotate(-90 100 100)"/>
+
+            <!-- Mobiliari (9.9%) — warm grey -->
+            <circle cx="100" cy="100" r="70" fill="none"
+              stroke="oklch(62% 0.03 70)"
+              stroke-width="26"
+              stroke-dasharray="43.54 439.82"
+              stroke-dashoffset="-368.16"
+              stroke-linecap="butt"
+              transform="rotate(-90 100 100)"/>
+
+            <!-- Revestiments (6.5%) — stone -->
+            <circle cx="100" cy="100" r="70" fill="none"
+              stroke="oklch(72% 0.04 65)"
+              stroke-width="26"
+              stroke-dasharray="28.59 439.82"
+              stroke-dashoffset="-413.7"
+              stroke-linecap="butt"
+              transform="rotate(-90 100 100)"/>
+
+            <!-- Inner ring -->
+            <circle cx="100" cy="100" r="55" fill="var(--surface)"/>
+          </svg>
+          <div class="donut-center">
+            <span class="total-label">Total estimat</span>
+            <div class="total-val">285K–<br>297K €</div>
+          </div>
+        </div>
+
+        <!-- Budget rows -->
+        <div class="pressupost-rows reveal reveal-delay-1">
+          <div class="budget-row">
+            <div class="budget-dot" style="background: oklch(62% 0.115 48);"></div>
+            <div class="budget-label">Tecnologia</div>
+            <div class="budget-amount">190.528 €</div>
+            <div class="budget-pct">66,8 %</div>
+          </div>
+          <div class="budget-row">
+            <div class="budget-dot" style="background: oklch(50% 0.075 145);"></div>
+            <div class="budget-label">Obra Civil</div>
+            <div class="budget-amount">~45.500–58.000 €</div>
+            <div class="budget-pct">16,0 %</div>
+          </div>
+          <div class="budget-row">
+            <div class="budget-dot" style="background: oklch(62% 0.03 70);"></div>
+            <div class="budget-label">Mobiliari</div>
+            <div class="budget-amount">28.160 €</div>
+            <div class="budget-pct">9,9 %</div>
+          </div>
+          <div class="budget-row">
+            <div class="budget-dot" style="background: oklch(72% 0.04 65);"></div>
+            <div class="budget-label">Revestiments i Paviment</div>
+            <div class="budget-amount">18.589 €</div>
+            <div class="budget-pct">6,5 %</div>
+          </div>
+          <div class="budget-row">
+            <div class="budget-dot" style="background: oklch(52% 0.1 140);"></div>
+            <div class="budget-label">Vegetació</div>
+            <div class="budget-amount">4.947 €</div>
+            <div class="budget-pct">1,7 %</div>
+          </div>
+          <div class="budget-bar-wrap">
+            <div class="budget-total-row">
+              <span class="label">Total estimat</span>
+              <span class="amount">~285.196 €</span>
+            </div>
+            <p class="budget-note">Màxim estimat: ~297.696 € · Els imports d'obra civil són estimacions</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-top">
+        <div>
+          <div class="footer-brand">meteosat</div>
+          <p class="footer-tagline">Disseny d'interiors i arquitectura escolar. Creant espais per a les persones.</p>
+        </div>
+        <div class="footer-col">
+          <h4>El projecte</h4>
+          <p>El Pati d'Hivern</p>
+          <p>Aules 215 i 216</p>
+          <p>Sant Miquel dels Sants</p>
+          <p>Curs 2025–2026</p>
+        </div>
+        <div class="footer-col">
+          <h4>Contacte</h4>
+          <a href="mailto:info@meteosat.com">info@meteosat.com</a>
+          <a href="#">www.meteosat.com</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>© 2026 Meteosat · El Pati d'Hivern</p>
+        <p class="footer-equip">Iu Pérez · Carles Badia · Eloi Espunya · Professora: Laura Coll</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Nav scroll
+    const nav = document.getElementById('nav');
+    window.addEventListener('scroll', () => {
+      nav.classList.toggle('scrolled', window.scrollY > 60);
+    });
+
+    // Hero image subtle zoom on load
+    const heroBg = document.getElementById('heroBg');
+    window.addEventListener('load', () => {
+      heroBg.classList.add('loaded');
+    });
+
+    // Reveal on scroll
+    const reveals = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    reveals.forEach(el => observer.observe(el));
+  </script>
+</body>
+</html>
